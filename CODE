@@ -1,0 +1,59 @@
+APPENDIX I
+ARDUINO FIRMWARE SOURCE CODE
+
+#include <SPI.h>
+#include <MFRC522.h>
+
+#define SS_PIN 10
+#define RST_PIN 9
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+
+struct Student {
+  const char *uid;     // replace with the UID of each card
+  const char *name;
+  const char *regNo;
+  int seat;            // 0 = not yet allotted
+};
+
+Student students[] = {
+  {"UID_CARD_1", "MOHANA PRASATH S",     "26EC176", 0},
+  {"UID_CARD_2", "KABILAN S J",          "26EC117", 0},
+  {"UID_CARD_3", "MOHAMED AASHIEF M",    "26CS221", 0},
+  {"UID_CARD_4", "MONISHA VARDHINI R A", "26CS227", 0},
+  {"UID_CARD_5", "DHANU SHRI D",         "26AD030", 0},
+  {"UID_CARD_6", "ROHIT AGNEESWAR L A",  "26CS303", 0}
+};
+const int STUDENT_COUNT = sizeof(students) / sizeof(students[0]);
+int nextSeat = 1;
+
+String readUID() {
+  String uid = "";
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] < 0x10) uid += "0";
+    uid += String(rfid.uid.uidByte[i], HEX);
+  }
+  uid.toUpperCase();
+  return uid;
+}
+
+void allotSeat(const String &uid) {
+  Serial.print("Card UID: ");
+  Serial.println(uid);
+  for (int i = 0; i < STUDENT_COUNT; i++) {
+    if (uid != students[i].uid) continue;
+    if (students[i].seat == 0) {
+      students[i].seat = nextSeat++;
+      Serial.println("Seat allotted");
+    } else {
+      Serial.println("Seat already allotted");
+    }
+    Serial.print("Name: ");
+    Serial.println(students[i].name);
+    Serial.print("Register No: ");
+    Serial.println(students[i].regNo);
+    Serial.print("Seat No: ");
+    Serial.println(students[i].seat);
+    return;
+  }
+  Serial.println("Unregistered card - reje
